@@ -2,6 +2,8 @@
 
 Use Node 24 (`.nvmrc`), npm 11, Supabase CLI e Docker para a stack local. `npm ci` é a instalação canônica. Copie `.env.example` para `.env.local` e preencha apenas URL e chave pública do Supabase. `supabase start`, `supabase db reset --local` e `supabase status` criam o banco local e exibem as credenciais públicas. Em outro terminal, `npm run dev` inicia Vite na porta 8080.
 
+Para revisar localmente as mensagens de loading do São Paulo, inicie `npm run dev` e abra `http://localhost:8080/_dev/saopaulo-loading`. A prévia simula o progresso e não inicia geração nem consome créditos; essa rota existe apenas no modo de desenvolvimento.
+
 Para funções locais, crie `supabase/functions/.env.local` com `REPLICATE_API_TOKEN`, `ADMIN_SETUP_KEY` e, quando necessário, configuração fornecida pelo CLI. Execute `npm run functions:serve`. Nunca use chaves de produção em fixtures. Um teste de interface completo pode usar um link de teste criado por um administrador, com crédito limitado; testes automatizados usam mocks e não chamam Replicate ou WordPress.
 
 Comandos principais:

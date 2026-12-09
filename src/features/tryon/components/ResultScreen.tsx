@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Download, RefreshCw, AlertCircle } from 'lucide-react';
 import type { TeamShirt, TeamBackground } from '@/features/teams/TeamContext';
 import { useTeam } from '@/features/teams/TeamContext';
+import { GenerationLoadingView } from '@/features/tryon/components/GenerationLoadingView';
 import { useToast } from '@/components/ui/use-toast';
 import { useTeamAccent } from '@/features/teams/hooks/useTeamAccent';
 import { credentials, FunctionError, generationStatus, invoke } from '@/integrations/supabase/functions';
@@ -135,33 +135,15 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
   };
   // Loading state
   if (isGenerating) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 safe-bottom">
-        <div className="text-center animate-fade-in w-full max-w-md">
-          <div aria-hidden="true" data-testid="generation-spinner" className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 sm:mb-8">
-            <div className="absolute inset-0 rounded-full border-4 border-white/20" />
-            <div className="absolute inset-0 rounded-full border-4 border-white border-t-transparent animate-spin" />
-          </div>
-          <h2 aria-live="polite" className="text-xl sm:text-2xl md:text-3xl font-black mb-1 sm:mb-2 uppercase transition-all duration-300">
-            {reconnecting ? 'Reconectando...' : phase === 'finishing' ? 'Finalizando...' : 'Preparando sua foto...'}
-          </h2>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mx-auto mb-6 sm:mb-8 transition-all duration-300">
-            Vestindo o manto do {team?.name || 'Time'}
-          </p>
-          <div className="px-2 sm:px-4 mb-6 sm:mb-8">
-            <Progress value={progress} aria-label="Preparação da foto"
-              aria-valuetext={`${progress}% estimado · ${reconnecting ? 'Reconectando' : phase === 'preparing' ? 'Preparando' : phase === 'generating' ? 'Criando' : 'Finalizando'}`}
-              className="h-2 sm:h-3 mb-2" />
-            <p className="text-base sm:text-lg font-bold text-white tabular-nums">{progress}%</p>
-          </div>
-          <div className="glass-card p-3 sm:p-4 rounded-xl border-2 border-border">
-            <p aria-live="polite" className="text-xs sm:text-sm font-semibold">
-              {takingLonger ? 'Esta etapa está levando mais tempo. Continuamos acompanhando sua foto.' : saved ? 'Sua foto estará disponível quando ficar pronta.' : 'Preparando sua experiência...'}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <GenerationLoadingView
+      teamName={team?.name}
+      teamSlug={teamSlug}
+      phase={phase}
+      saved={saved}
+      reconnecting={reconnecting}
+      takingLonger={takingLonger}
+      progress={progress}
+    />;
   }
 
   // Error state

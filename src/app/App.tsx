@@ -15,6 +15,9 @@ const AdminSystemStatus = lazy(() => import("@/features/admin/pages/SystemStatus
 const AdminSettings = lazy(() => import("@/features/admin/pages/Settings"));
 const AdminTeams = lazy(() => import("@/features/admin/pages/Teams"));
 const AdminTeamEdit = lazy(() => import("@/features/admin/pages/TeamEdit"));
+const SaoPauloLoadingPreview = import.meta.env.DEV
+  ? lazy(() => import("@/features/tryon/dev/SaoPauloLoadingPreview"))
+  : null;
 import { ProtectedAdminRoute } from "@/features/admin/components/ProtectedAdminRoute";
 import { TeamProvider } from "@/features/teams/TeamContext";
 
@@ -30,6 +33,8 @@ const App = () => (
         <Routes>
           {/* Root redirects to admin */}
           <Route path="/" element={<Navigate to="/admin" replace />} />
+
+          {SaoPauloLoadingPreview && <Route path="/_dev/saopaulo-loading" element={<SaoPauloLoadingPreview />} />}
           
           {/* Team provador route */}
           <Route path="/:slug" element={<TeamProvadorPage />} />
