@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, X, Clock, Loader2 } from "lucide-react";
+import { ArrowLeft, X, Clock, Loader2 } from "lucide-react";
 import { useGenerationHistory, type HistoryEntry } from "@/features/tryon/hooks/useGenerationHistory";
-import { useToast } from "@/components/ui/use-toast";
 import { useTeam } from "@/features/teams/TeamContext";
 import { useTeamAccent } from "@/features/teams/hooks/useTeamAccent";
-import { downloadGeneration } from "@/features/tryon/download";
+import { PhotoDownloadButton } from "@/features/tryon/components/PhotoDownloadButton";
 
 interface HistoryScreenProps {
   onBack: () => void;
@@ -14,15 +13,9 @@ interface HistoryScreenProps {
 export const HistoryScreen = ({ onBack }: HistoryScreenProps) => {
   const { entries, isLoading, hasMore, loadMore } = useGenerationHistory();
   const [selectedEntry, setSelectedEntry] = useState<HistoryEntry | null>(null);
-  const { toast } = useToast();
   const { team } = useTeam();
   const { accent, accentFg } = useTeamAccent();
 
-  const handleDownload = async (entry: HistoryEntry) => {
-    if (!team) return;
-    try { await downloadGeneration(team.slug, entry.id, `${team.slug}-${entry.id.slice(0, 8)}.png`, team.watermark_url); toast({ title: 'Download iniciado!' }); }
-    catch { toast({ title: 'Erro no download', variant: 'destructive' }); }
-  };
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -111,14 +104,15 @@ export const HistoryScreen = ({ onBack }: HistoryScreenProps) => {
       {selectedEntry && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 animate-fade-in">
           <div className="absolute top-4 right-4 flex gap-2">
-            <Button
+            {team && <PhotoDownloadButton
+              key={selectedEntry.id}
+              teamSlug={team.slug}
+              generationId={selectedEntry.id}
+              watermark={team.watermark_url}
               size="icon"
               variant="ghost"
-              onClick={() => handleDownload(selectedEntry)}
               className="text-white hover:bg-white/10"
-            >
-              <Download className="w-5 h-5" />
-            </Button>
+            />}
             <Button
               size="icon"
               variant="ghost"

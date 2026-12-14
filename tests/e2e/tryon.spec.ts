@@ -90,8 +90,52 @@ test('iPhone share flow receives the generated image', async ({ page }) => {
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'VESTIR O MANTO' }).click();
   await page.getByRole('button', { name: 'Baixar Foto' }).click();
+  await page.getByRole('dialog', { name: 'Salvar foto' }).getByRole('button', { name: 'Compartilhar foto' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('shared-image'))).toMatch(/^testteam-.*\.png$/);
 });
+
+for (const allowDownloads of [false, true]) {
+  test(`embedded photo can be saved with iframe downloads ${allowDownloads ? 'enabled' : 'blocked'}`, async ({ page }, testInfo) => {
+    const original = readFileSync('tests/fixtures/photo.png');
+    const imageUrl = `data:image/png;base64,${original.toString('base64')}`;
+    const generationId = '11111111-1111-4111-8111-111111111111';
+    const host = 'http://127.0.0.1:8080/embedded-download-fixture';
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockTeam(page);
+    await page.addInitScript(id => {
+      if (location.hostname === '127.0.0.1') localStorage.setItem('vf_generation:testteam', id);
+    }, generationId);
+    await page.route('**/functions/v1/generation-status', route => {
+      expect(route.request().postDataJSON().queue_id).toBe(generationId);
+      return route.fulfill({ json: { status: 'completed', result_image_url: imageUrl } });
+    });
+    await page.route(host, route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <iframe title="Provador" sandbox="allow-scripts allow-same-origin ${allowDownloads ? 'allow-downloads' : ''}"
+        src="http://127.0.0.1:8080/testteam?test_token=fixture" style="position:fixed;inset:0;border:0;width:100%;height:100%"></iframe>` }));
+
+    await page.goto(host);
+    const frame = page.frameLocator('iframe[title="Provador"]');
+    await frame.getByRole('button', { name: 'Baixar Foto' }).click({ timeout: 8000 });
+    const dialog = frame.getByRole('dialog', { name: 'Salvar foto' });
+    await expect(dialog).toBeVisible({ timeout: 2500 });
+    await expect(frame.getByText('Download iniciado!', { exact: true })).toHaveCount(0);
+    const preview = dialog.getByRole('img', { name: 'Foto para salvar' });
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await page.screenshot({ path: testInfo.outputPath('salvar-foto-iframe.png'), animations: 'disabled' });
+
+    if (allowDownloads) {
+      const download = page.waitForEvent('download');
+      await dialog.getByRole('link', { name: 'Baixar arquivo' }).click();
+      const file = await download;
+      expect(file.suggestedFilename()).toMatch(/^testteam-.*\.png$/);
+      expect(readFileSync(await file.path())).toEqual(original);
+    }
+
+    await dialog.getByRole('button', { name: 'Voltar', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(frame.getByRole('button', { name: 'Baixar Foto' })).toBeEnabled();
+  });
+}
 
 test('failed generation can be retried without losing the wizard', async ({ page }) => {
   await mockTeam(page);
