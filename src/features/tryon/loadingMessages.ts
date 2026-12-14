@@ -1,13 +1,14 @@
+import { SAO_PAULO_TEAM_SLUG } from '@/features/teams/saoPaulo';
+
 export interface LoadingMessage {
   title: string;
   description: string;
 }
 
-const SAO_PAULO_TEAM_SLUG = 'saopaulo-sp7k2x';
 const MESSAGE_DURATION_MS = 5_000;
 
 const saoPauloMessages: LoadingMessage[] = [
-  { title: 'Enquanto sua foto é criada,', description: 'conheça a tecnologia do manto tricolor.' },
+  { title: 'Enquanto sua foto é criada,', description: 'conheça a tecnologia da camisa tricolor.' },
   { title: 'Alta performance', description: '— Poliéster tecnológico, leve e resistente.' },
   { title: 'NB DRY', description: '— Tecnologia que ajuda a manter o corpo seco.' },
   { title: 'Respirabilidade', description: '— Mais ventilação e conforto' },
@@ -15,7 +16,7 @@ const saoPauloMessages: LoadingMessage[] = [
   { title: 'Design exclusivo', description: '— Conforto dentro e fora de campo.' },
   { title: 'Tradição', description: '— As três cores que carregam nossa história.' },
   { title: 'New Balance', description: '— Tecnologia e paixão pelo futebol.' },
-  { title: 'Vista o manto.', description: 'Viva essa paixão.' },
+  { title: 'Vista a camisa.', description: 'Viva essa paixão.' },
   { title: 'Sua foto tricolor está quase pronta!', description: '' },
 ];
 

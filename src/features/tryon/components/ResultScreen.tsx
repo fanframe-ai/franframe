@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Download, RefreshCw, AlertCircle } from 'lucide-react';
 import type { TeamShirt, TeamBackground } from '@/features/teams/TeamContext';
 import { useTeam } from '@/features/teams/TeamContext';
+import { SAO_PAULO_TEAM_SLUG } from '@/features/teams/saoPaulo';
 import { GenerationLoadingView } from '@/features/tryon/components/GenerationLoadingView';
 import { useToast } from '@/components/ui/use-toast';
 import { useTeamAccent } from '@/features/teams/hooks/useTeamAccent';
@@ -18,6 +19,7 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
   const initial = useRef({ userImage, selectedShirt, selectedBackground, balance, onBalanceUpdate, onNoCredits });
   const generationId = useRef<string | null>(null);
   const teamSlug = team?.slug;
+  const garment = teamSlug === SAO_PAULO_TEAM_SLUG ? 'a camisa' : 'o manto';
   const [requestId, setRequestId] = useState(() => resumeId || crypto.randomUUID());
   const [run, setRun] = useState(0);
   const [terminalFailure, setTerminalFailure] = useState(false);
@@ -183,7 +185,7 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
           Ficou épico!
         </h2>
         <p className="text-muted-foreground text-xs sm:text-sm">
-          Você vestiu o manto do {team?.name || "time"}.
+          Você vestiu {garment} do {team?.name || "time"}.
         </p>
       </div>
 
@@ -202,7 +204,7 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
             {generatedImage && (
               <img
                 src={generatedImage}
-                alt={`Você com o manto do ${team?.name || "time"}`}
+                alt={`Você com ${garment} do ${team?.name || "time"}`}
                 className="w-full h-full object-contain"
               />
             )}
