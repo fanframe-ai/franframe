@@ -20,6 +20,20 @@ interface PackageInfo {
   checkoutUrl: string;
 }
 
+function priceInCents(value = "") {
+  const match = value.trim().match(/^(?:R\$\s*)?(\d+)(?:[,.](\d{1,2}))?$/);
+  if (!match) return 0;
+  return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+}
+
+function discountBadge(single: string, bundle: string) {
+  const fullPrice = 3 * priceInCents(single);
+  const price = priceInCents(bundle);
+  if (!price || price >= fullPrice) return undefined;
+  const percent = Math.floor(((fullPrice - price) * 100) / fullPrice);
+  return percent > 0 ? `${percent}% de desconto` : undefined;
+}
+
 export const BuyCreditsScreen = ({ 
   balance, 
   onRefreshBalance, 
@@ -33,7 +47,11 @@ export const BuyCreditsScreen = ({
   const packages: PackageInfo[] = [1, 3, 7].flatMap((credits) => {
     const checkoutUrl = purchaseUrls[`credits${credits}`];
     if (!checkoutUrl || !/^https:\/\//.test(checkoutUrl)) return [];
-    return [{ credits, checkoutUrl, price: purchaseUrls[`price${credits}`] || "Preço no checkout", highlight: credits === 3, badge: credits === 3 ? "Mais Popular" : undefined }];
+    return [{
+      credits, checkoutUrl, price: purchaseUrls[`price${credits}`] || "Preço no checkout",
+      highlight: credits === 3,
+      badge: credits === 3 ? discountBadge(purchaseUrls.price1, purchaseUrls.price3) : undefined,
+    }];
   });
 
   return (
