@@ -10,7 +10,12 @@ const team = {
   subdomain: slug,
   name: 'São Paulo',
   generation_prompt: null,
-  shirts: [{ id: 'home', name: 'Camisa principal', subtitle: 'Casa', imageUrl: image, assetPath: 'https://assets.example/home.png', visible: true }],
+  shirts: [
+    { id: 'manto-1', name: 'Camisa Home', subtitle: 'Casa', imageUrl: image, assetPath: 'https://assets.example/home.png', visible: true },
+    { id: 'manto-2', name: 'Camisa Away', subtitle: 'Listrada', imageUrl: image, assetPath: 'https://assets.example/away.png', visible: true },
+    { id: 'manto-3', name: 'Terceira camisa', subtitle: 'Preta', imageUrl: image, assetPath: 'https://assets.example/third.png', visible: false },
+    { id: 'comemorativa-2627', name: 'Camisa Comemorativa', subtitle: 'Edição comemorativa', imageUrl: image, assetPath: 'https://assets.example/commemorative.png', visible: true },
+  ],
   backgrounds: [{ id: 'stadium', name: 'Estádio', subtitle: 'Arquibancada', imageUrl: image, assetPath: 'https://assets.example/stadium.png', visible: true }],
   tutorial_assets: {},
   primary_color: '#e31b23',
@@ -18,7 +23,7 @@ const team = {
   logo_url: null,
   watermark_url: null,
   is_active: true,
-  text_overrides: {},
+  text_overrides: { shirt_title: 'Qual camisa você vai vestir?', upload_cta: 'Gerar foto' },
   purchase_urls: {},
 };
 
@@ -27,8 +32,12 @@ async function reachUpload(page: Page) {
   await page.route('**/functions/v1/fanframe-proxy', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"balance":1}' }));
   await page.goto(`/${slug}?test_token=fixture`);
   await page.getByRole('button', { name: 'EXPERIMENTAR AGORA' }).click();
+  await expect(page.getByText('A camisa oficial do São Paulo', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'COMEÇAR AGORA' }).click();
-  await page.getByRole('button', { name: /Camisa principal/ }).click();
+  await expect(page.getByRole('heading', { name: 'Qual camisa você vai vestir?' })).toBeVisible();
+  await expect(page.getByText('Camisa', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Camisa Home', 'Camisa Away', 'Camisa Comemorativa']);
+  await page.getByRole('button', { name: /Camisa Away/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: /Estádio/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -48,7 +57,7 @@ for (const width of [390, 1440]) {
     await page.goto('/_dev/saopaulo-loading');
     await expect(page.getByTestId('local-preview-badge')).toHaveText('PRÉVIA LOCAL · sem geração ou créditos');
     await expect(page.getByRole('heading', { name: 'Enquanto sua foto é criada,' })).toBeVisible();
-    await expect(page.getByText('conheça a tecnologia do manto tricolor.', { exact: true })).toBeVisible();
+    await expect(page.getByText('conheça a tecnologia da camisa tricolor.', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     await page.clock.runFor(5_000);
@@ -88,7 +97,7 @@ test('a completed São Paulo photo replaces loading copy immediately', async ({ 
   });
 
   await reachUpload(page);
-  await page.getByRole('button', { name: 'VESTIR O MANTO' }).click();
+  await page.getByRole('button', { name: 'Gerar foto', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Enquanto sua foto é criada,' })).toBeVisible();
   await expect(page.getByText('Sua foto estará disponível quando ficar pronta.')).toBeVisible();
   await expect.poll(() => statusReady).toBe(true);
@@ -96,6 +105,7 @@ test('a completed São Paulo photo replaces loading copy immediately', async ({ 
   complete = true;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.getByRole('button', { name: 'Baixar Foto' })).toBeVisible();
+  await expect(page.getByText('Você vestiu a camisa do São Paulo.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Enquanto sua foto é criada,' })).toHaveCount(0);
 });
 
@@ -117,7 +127,7 @@ test('São Paulo copy keeps cycling during reconnect while estimated progress pa
   });
 
   await reachUpload(page);
-  await page.getByRole('button', { name: 'VESTIR O MANTO' }).click();
+  await page.getByRole('button', { name: 'Gerar foto', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Enquanto sua foto é criada,' })).toBeVisible();
   await expect(page.getByText('Reconectando...', { exact: true })).toBeVisible();
   const progress = page.getByRole('progressbar', { name: 'Preparação da foto' });
@@ -148,7 +158,7 @@ test('reloading a pending São Paulo photo restarts its loading message timeline
   });
 
   await reachUpload(page);
-  await page.getByRole('button', { name: 'VESTIR O MANTO' }).click();
+  await page.getByRole('button', { name: 'Gerar foto', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Enquanto sua foto é criada,' })).toBeVisible();
   await expect(page.getByText('Sua foto estará disponível quando ficar pronta.')).toBeVisible();
   await page.clock.runFor(6_000);

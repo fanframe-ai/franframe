@@ -15,6 +15,7 @@ import { useFanFrameCredits } from "@/features/auth/hooks/useFanFrameCredits";
 import { useTestToken } from "@/features/auth/hooks/useTestToken";
 import { FANFRAME_ENABLED } from "@/config/fanframe";
 import { useTeam, type TeamShirt, type TeamBackground } from "@/features/teams/TeamContext";
+import { SAO_PAULO_TEAM_SLUG } from "@/features/teams/saoPaulo";
 import { Loader2 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 
@@ -22,6 +23,7 @@ type WizardStep = "welcome" | "buy-credits" | "tutorial" | "shirt" | "background
 
 const STEP_ORDER: WizardStep[] = ["welcome", "buy-credits", "tutorial", "shirt", "background", "upload", "result"];
 const STEP_LABELS = ["Início", "Créditos", "Tutorial", "Manto", "Cenário", "Foto", "Resultado"];
+const SAO_PAULO_STEP_LABELS = ["Início", "Créditos", "Tutorial", "Camisa", "Cenário", "Foto", "Resultado"];
 
 const Index = () => {
   const [currentStep, setCurrentStep] = useState<WizardStep>("welcome");
@@ -201,7 +203,7 @@ const Index = () => {
         <StepIndicator 
           currentStep={currentStepNumber} 
           totalSteps={STEP_ORDER.length} 
-          labels={STEP_LABELS}
+          labels={team?.slug === SAO_PAULO_TEAM_SLUG ? SAO_PAULO_STEP_LABELS : STEP_LABELS}
         />
       )}
       

@@ -1,33 +1,32 @@
 import { generationStatus } from '@/integrations/supabase/functions';
 import { reportError } from '@/lib/diagnostics';
 
-export async function downloadGeneration(teamSlug: string, generationId: string, name: string, watermark?: string | null) {
+export async function prepareGenerationPhoto(teamSlug: string, generationId: string, name: string, watermark?: string | null) {
   try {
     const result = await generationStatus(teamSlug, generationId);
     if (result.status !== 'completed' || !result.result_image_url) throw new Error('Foto indisponivel para download');
-    await downloadImage(result.result_image_url, name, watermark);
+    const original = await imageBlob(result.result_image_url);
+    let output = original;
+    if (watermark) {
+      try { output = await watermarkBlob(original, watermark); } catch (error) { reportError('watermark_failed', error, {}, true); }
+    }
+    return new File([output], name, { type: output.type || 'image/png' });
   } catch (error) { reportError('download_failed', error, { generation_id: generationId }); throw error; }
 }
 
-export async function imageBlob(url: string): Promise<Blob> {
+async function imageBlob(url: string): Promise<Blob> {
   const response = await fetch(url, { mode: 'cors', cache: 'no-store' });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.blob();
 }
-export async function saveBlob(blob: Blob, name: string) {
-  const file = new File([blob], name, { type: blob.type || 'image/png' });
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; }
-    catch (error) { if ((error as DOMException)?.name === 'AbortError') return; }
-  }
-  const url = URL.createObjectURL(blob);
+export function savePhoto(file: File) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
-  link.href = url; link.download = name; link.rel = 'noopener';
+  link.href = url; link.download = file.name; link.rel = 'noopener';
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-export async function watermarkBlob(original: Blob, watermarkUrl: string): Promise<Blob> {
+async function watermarkBlob(original: Blob, watermarkUrl: string): Promise<Blob> {
   const load = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
     const image = new Image(); image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image); image.onerror = () => reject(new Error('Imagem indisponível'));
@@ -45,12 +44,4 @@ export async function watermarkBlob(original: Blob, watermarkUrl: string): Promi
     context.globalAlpha = .85; context.drawImage(mark, main.width - width - margin, main.height - height - margin, width, height);
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Conversão falhou')), 'image/png'));
   } finally { URL.revokeObjectURL(objectUrl); }
-}
-export async function downloadImage(url: string, name: string, watermark?: string | null) {
-  const original = await imageBlob(url);
-  let output = original;
-  if (watermark) {
-    try { output = await watermarkBlob(original, watermark); } catch (error) { reportError('watermark_failed', error, {}, true); }
-  }
-  await saveBlob(output, name);
 }

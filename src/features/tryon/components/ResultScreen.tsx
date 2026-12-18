@@ -1,23 +1,24 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, RefreshCw, AlertCircle } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import type { TeamShirt, TeamBackground } from '@/features/teams/TeamContext';
 import { useTeam } from '@/features/teams/TeamContext';
+import { SAO_PAULO_TEAM_SLUG } from '@/features/teams/saoPaulo';
 import { GenerationLoadingView } from '@/features/tryon/components/GenerationLoadingView';
-import { useToast } from '@/components/ui/use-toast';
+import { PhotoDownloadButton } from '@/features/tryon/components/PhotoDownloadButton';
 import { useTeamAccent } from '@/features/teams/hooks/useTeamAccent';
 import { credentials, FunctionError, generationStatus, invoke } from '@/integrations/supabase/functions';
-import { downloadGeneration } from '@/features/tryon/download';
 interface ResultScreenProps {
   userImage?: string; selectedShirt?: TeamShirt; selectedBackground?: TeamBackground; resumeId?: string;
   balance: number; onTryAgain: () => void; onBalanceUpdate: (balance: number) => void;
   onNoCredits: () => void; onHistory?: () => void;
 }
 export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, resumeId, balance, onTryAgain, onBalanceUpdate, onNoCredits, onHistory }: ResultScreenProps) => {
-  const { team } = useTeam(); const { toast } = useToast(); const { accent, accentFg } = useTeamAccent();
+  const { team } = useTeam(); const { accent, accentFg } = useTeamAccent();
   const initial = useRef({ userImage, selectedShirt, selectedBackground, balance, onBalanceUpdate, onNoCredits });
   const generationId = useRef<string | null>(null);
   const teamSlug = team?.slug;
+  const garment = teamSlug === SAO_PAULO_TEAM_SLUG ? 'a camisa' : 'o manto';
   const [requestId, setRequestId] = useState(() => resumeId || crypto.randomUUID());
   const [run, setRun] = useState(0);
   const [terminalFailure, setTerminalFailure] = useState(false);
@@ -28,7 +29,6 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
   const [isGenerating, setIsGenerating] = useState(true);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
   const [progress, setProgress] = useState(5);
   // Display estimate only: the provider reports phases, not fractional completion.
   useEffect(() => {
@@ -118,13 +118,6 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
     void poll();
     return () => { active = false; clearTimeout(timer); clearTimeout(longWait); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', visible); };
   }, [requestId, teamSlug, resumeId, run]);
-  const handleDownload = async () => {
-    if (!generatedImage || !teamSlug || !generationId.current || isDownloading) return;
-    setIsDownloading(true);
-    try { await downloadGeneration(teamSlug, generationId.current, `${teamSlug}-${Date.now()}.png`, team?.watermark_url); toast({ title: 'Download iniciado!' }); }
-    catch { toast({ title: 'Erro no download', variant: 'destructive' }); }
-    finally { setIsDownloading(false); }
-  };
   const handleRetry = () => {
     if (terminalFailure) {
       if (!userImage) { onTryAgain(); return; }
@@ -183,7 +176,7 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
           Ficou épico!
         </h2>
         <p className="text-muted-foreground text-xs sm:text-sm">
-          Você vestiu o manto do {team?.name || "time"}.
+          Você vestiu {garment} do {team?.name || "time"}.
         </p>
       </div>
 
@@ -202,7 +195,7 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
             {generatedImage && (
               <img
                 src={generatedImage}
-                alt={`Você com o manto do ${team?.name || "time"}`}
+                alt={`Você com ${garment} do ${team?.name || "time"}`}
                 className="w-full h-full object-contain"
               />
             )}
@@ -212,15 +205,13 @@ export const ResultScreen = ({ userImage, selectedShirt, selectedBackground, res
 
       {/* Action Buttons */}
       <div className="w-full max-w-md space-y-2 animate-fade-in shrink-0" style={{ animationDelay: "0.3s" }}>
-        <Button
-          onClick={handleDownload}
-          disabled={isDownloading}
+        {generatedImage && teamSlug && generationId.current && <PhotoDownloadButton
+          teamSlug={teamSlug}
+          generationId={generationId.current}
+          watermark={team?.watermark_url}
           className="w-full h-10 hover:opacity-90 transition-all text-sm font-bold"
           style={{ backgroundColor: accent, color: accentFg }}
-        >
-          <Download className="w-4 h-4 mr-2" />
-          {isDownloading ? "Baixando..." : "Baixar Foto"}
-        </Button>
+        />}
 
         <Button
           onClick={balance > 0 ? onTryAgain : onNoCredits}

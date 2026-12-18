@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Camera, ShirtIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { useTeam } from "@/features/teams/TeamContext";
 import { useTeamAccent } from "@/features/teams/hooks/useTeamAccent";
+import { SAO_PAULO_TEAM_SLUG } from "@/features/teams/saoPaulo";
 
 interface TutorialScreenProps {
   onContinue: () => void;
@@ -16,6 +17,7 @@ export const TutorialScreen = ({ onContinue, onBack }: TutorialScreenProps) => {
   const afterSrc = team?.tutorial_assets?.after || "";
   const teamName = team?.name || "Time";
   const t = team?.text_overrides || {};
+  const isSaoPaulo = team?.slug === SAO_PAULO_TEAM_SLUG;
 
   const steps = [
     {
@@ -28,7 +30,7 @@ export const TutorialScreen = ({ onContinue, onBack }: TutorialScreenProps) => {
       icon: ShirtIcon,
       number: "02",
       title: "Escolha a camiseta",
-      description: `O manto oficial do ${teamName}`,
+      description: `${isSaoPaulo ? 'A camisa oficial' : 'O manto oficial'} do ${teamName}`,
     },
     {
       icon: Sparkles,
@@ -84,7 +86,7 @@ export const TutorialScreen = ({ onContinue, onBack }: TutorialScreenProps) => {
                 {afterSrc && (
                   <img
                     src={afterSrc}
-                    alt="Exemplo depois com manto"
+                    alt={isSaoPaulo ? 'Exemplo depois com camisa' : 'Exemplo depois com manto'}
                     loading="lazy"
                     className="w-full h-full object-cover object-top"
                   />

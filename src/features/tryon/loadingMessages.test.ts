@@ -5,7 +5,7 @@ describe('loading messages', () => {
   it('shows São Paulo copy in five-second windows and loops every fifty seconds', () => {
     expect(getLoadingMessage('saopaulo-sp7k2x', 0)).toEqual({
       title: 'Enquanto sua foto é criada,',
-      description: 'conheça a tecnologia do manto tricolor.',
+      description: 'conheça a tecnologia da camisa tricolor.',
     });
     expect(getLoadingMessage('saopaulo-sp7k2x', 4_999)?.title).toBe('Enquanto sua foto é criada,');
     expect(getLoadingMessage('saopaulo-sp7k2x', 5_000)).toEqual({
@@ -37,7 +37,7 @@ describe('loading messages', () => {
       description: '— Tecnologia e paixão pelo futebol.',
     });
     expect(getLoadingMessage('saopaulo-sp7k2x', 40_000)).toEqual({
-      title: 'Vista o manto.',
+      title: 'Vista a camisa.',
       description: 'Viva essa paixão.',
     });
     expect(getLoadingMessage('saopaulo-sp7k2x', 45_000)).toEqual({
